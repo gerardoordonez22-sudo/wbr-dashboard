@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WBR Live — GRUPOAGBOX MX</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:#0f1117; --bg2:#181c27; --bg3:#1e2335;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.13);
+  --text:#e8eaf0; --text2:#8b90a0; --text3:#555c72;
+  --green:#3ecf8e; --green-bg:rgba(62,207,142,0.1); --green-b:rgba(62,207,142,0.2);
+  --red:#f06060; --red-bg:rgba(240,96,96,0.1); --red-b:rgba(240,96,96,0.2);
+  --amber:#f5a623; --amber-bg:rgba(245,166,35,0.1); --amber-b:rgba(245,166,35,0.2);
+  --blue:#4f9eff; --blue-bg:rgba(79,158,255,0.1); --blue-b:rgba(79,158,255,0.2);
+  --purple:#a78bfa; --purple-bg:rgba(167,139,250,0.1);
+  --grid:rgba(255,255,255,0.06);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI',sans-serif;font-size:14px;min-height:100vh;}
+.shell{max-width:1200px;margin:0 auto;padding:24px 20px 60px;}
+
+/* HEADER */
+.hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;}
+.hdr-left h1{font-size:19px;font-weight:600;letter-spacing:-.3px;}
+.hdr-left p{font-size:12px;color:var(--text2);margin-top:3px;}
+.hdr-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.badge{font-size:11px;font-weight:600;padding:5px 12px;border-radius:20px;background:var(--green-bg);color:var(--green);border:1px solid var(--green-b);}
+.sync-btn{font-size:11px;padding:5px 14px;border-radius:20px;border:1px solid var(--border2);cursor:pointer;color:var(--text2);background:transparent;display:flex;align-items:center;gap:6px;transition:all .15s;}
+.sync-btn:hover{border-color:var(--blue);color:var(--blue);}
+.sync-icon{width:12px;height:12px;border:1.5px solid currentColor;border-top-color:transparent;border-radius:50%;display:inline-block;}
+.sync-icon.spinning{animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.last-update{font-size:10px;color:var(--text3);}
+
+/* LOADING */
+.loading-overlay{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:100;}
+.loading-overlay.hidden{display:none;}
+.loader{width:40px;height:40px;border:3px solid var(--border2);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;}
+.loading-text{font-size:13px;color:var(--text2);}
+.loading-sub{font-size:11px;color:var(--text3);}
+
+/* ERROR */
+.error-box{background:var(--red-bg);border:1px solid var(--red-b);border-radius:12px;padding:20px;margin:20px 0;text-align:center;}
+.error-box h3{color:var(--red);margin-bottom:8px;}
+.error-box p{font-size:12px;color:var(--text2);line-height:1.6;}
+.error-box code{font-size:11px;background:rgba(255,255,255,0.05);padding:2px 6px;border-radius:4px;color:var(--amber);}
+
+/* TABS */
+.tabs{display:flex;gap:2px;margin-bottom:22px;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.tab{font-size:13px;padding:9px 18px;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-1px;border-radius:6px 6px 0 0;transition:all .15s;white-space:nowrap;}
+.tab:hover{color:var(--text);background:rgba(255,255,255,0.04);}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:500;}
+.panel{display:none;}.panel.active{display:block;}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px;margin-bottom:18px;}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:13px 14px;}
+.kpi-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;}
+.kpi-val{font-size:21px;font-weight:600;line-height:1;}
+.kpi-sub{font-size:11px;margin-top:4px;}
+.up{color:var(--green);}.dn{color:var(--red);}.neu{color:var(--text2);}.info{color:var(--blue);}
+
+/* LAYOUT */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:13px;}
+@media(max-width:700px){.two-col{grid-template-columns:1fr;}}
+
+/* CARD */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;}
+.card-title{font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:13px;display:flex;align-items:center;gap:6px;}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.tbl th{text-align:right;color:var(--text3);font-weight:400;padding:4px 7px 8px;font-size:10px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;cursor:pointer;}
+.tbl th:hover{color:var(--blue);}
+.tbl th:first-child,.tbl th:nth-child(2),.tbl th:nth-child(3){text-align:left;}
+.tbl td{text-align:right;padding:7px 7px;border-top:1px solid var(--border);color:var(--text);white-space:nowrap;font-size:11px;}
+.tbl td:first-child{text-align:left;color:var(--text3);font-family:monospace;font-size:10px;}
+.tbl td:nth-child(2){text-align:left;color:var(--text);font-size:11px;max-width:200px;white-space:normal;line-height:1.3;}
+.tbl td:nth-child(3){text-align:left;color:var(--text2);font-size:10px;}
+.tbl tr:hover td{background:rgba(255,255,255,0.02);}
+.bold{font-weight:600;}
+
+/* TAGS */
+.tag{display:inline-block;font-size:10px;padding:2px 8px;border-radius:12px;font-weight:500;white-space:nowrap;}
+.tag-top{background:var(--green-bg);color:var(--green);border:1px solid var(--green-b);}
+.tag-mid{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-b);}
+.tag-slow{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-b);}
+.tag-dead{background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);}
+.tag-rocket{background:rgba(245,166,35,0.15);color:#fbbf24;border:1px solid rgba(251,191,36,0.3);}
+.tag-risk{background:var(--red-bg);color:var(--red);border:1px solid var(--red-b);}
+
+/* FILTER */
+.filter-row{display:flex;gap:7px;margin-bottom:13px;flex-wrap:wrap;align-items:center;}
+.filter-btn{font-size:11px;padding:5px 12px;border-radius:20px;border:1px solid var(--border2);cursor:pointer;color:var(--text2);background:transparent;transition:all .15s;}
+.filter-btn:hover{border-color:var(--blue);color:var(--blue);}
+.filter-btn.active{background:var(--blue-bg);border-color:var(--blue);color:var(--blue);font-weight:500;}
+.search-box{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:7px 12px;color:var(--text);font-size:12px;width:100%;max-width:280px;outline:none;}
+.search-box::placeholder{color:var(--text3);}
+.search-box:focus{border-color:var(--blue);}
+
+/* ALERT */
+.alert{display:flex;gap:10px;padding:10px 13px;border-radius:8px;margin-bottom:8px;font-size:12px;line-height:1.55;}
+.alert-ok{background:var(--green-bg);border:1px solid var(--green-b);color:#7ae8be;}
+.alert-warn{background:var(--amber-bg);border:1px solid var(--amber-b);color:#f5c96d;}
+.alert-danger{background:var(--red-bg);border:1px solid var(--red-b);color:#f09090;}
+.alert-info{background:var(--blue-bg);border:1px solid var(--blue-b);color:#80bfff;}
+.alert strong{display:block;font-weight:600;margin-bottom:2px;}
+.alert-icon{font-size:15px;flex-shrink:0;margin-top:1px;}
+
+/* CHART */
+.ch180{position:relative;width:100%;height:180px;}
+.ch220{position:relative;width:100%;height:220px;}
+.ch260{position:relative;width:100%;height:260px;}
+.ch300{position:relative;width:100%;height:300px;}
+.ch340{position:relative;width:100%;height:340px;}
+
+.scroll-x{overflow-x:auto;}
+.sec{font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin:18px 0 10px;}
+.note{font-size:11px;color:var(--text3);padding:8px 12px;background:rgba(255,255,255,0.025);border-radius:6px;border-left:2px solid var(--border2);margin-top:10px;line-height:1.5;}
+
+.prog-wrap{margin-bottom:11px;}
+.prog-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;}
+.prog-track{background:rgba(255,255,255,0.06);border-radius:4px;height:9px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:4px;}
+
+.bar-row{margin-bottom:13px;}.bar-row:last-child{margin-bottom:0;}
+.bar-top{display:flex;justify-content:space-between;margin-bottom:4px;font-size:12px;}
+.bar-name{color:var(--text);font-weight:500;}
+.bar-track{background:rgba(255,255,255,0.06);border-radius:4px;height:8px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;}
+.bar-sub{font-size:10px;color:var(--text3);margin-top:2px;}
+
+.legend{display:flex;gap:14px;margin-bottom:10px;flex-wrap:wrap;}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2);}
+.leg-sq{width:8px;height:8px;border-radius:2px;flex-shrink:0;}
+
+.page-btn{font-size:11px;padding:4px 10px;border-radius:6px;border:1px solid var(--border2);cursor:pointer;color:var(--text2);background:transparent;margin-right:4px;}
+.page-btn:hover{background:var(--bg3);}
+.page-btn.active{background:var(--blue-bg);border-color:var(--blue);color:var(--blue);}
+.page-info{font-size:11px;color:var(--text3);}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loader">
+  <div class="loader"></div>
+  <div class="loading-text">Cargando datos desde Google Sheets...</div>
+  <div class="loading-sub" id="loader-sub">Conectando con el sheet</div>
+</div>
+
+<div class="shell" id="app" style="display:none">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-left">
+      <h1>WBR Live — GRUPOAGBOX_MX · Mercado Libre</h1>
+      <p id="hdr-meta">Cargando...</p>
+    </div>
+    <div class="hdr-right">
+      <span class="badge" id="yoy-badge">YoY +—%</span>
+      <button class="sync-btn" onclick="reloadAll()">
+        <span class="sync-icon" id="sync-icon"></span>
+        Actualizar
+      </button>
+      <span class="last-update" id="last-update"></span>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('wbr',this)">📊 Dashboard WBR</div>
+    <div class="tab" onclick="showTab('plan',this)">🎯 Plan Mensual</div>
+    <div class="tab" onclick="showTab('cat',this)">📈 CAT YTD</div>
+    <div class="tab" onclick="showTab('items',this)">🔝 Items / SKUs</div>
+  </div>
+
+  <!-- ════ TAB WBR ════ -->
+  <div id="tab-wbr" class="panel active">
+    <div class="kpi-grid" id="wbr-kpis"></div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--blue)"></span>Venta semanal 2026 — curva YTD</div>
+        <div class="ch220"><canvas id="c-venta-anual" role="img" aria-label="Curva venta semanal 2026"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Tendencia últimas 4 semanas</div>
+        <div class="legend">
+          <div class="leg"><span class="leg-sq" style="background:var(--blue)"></span>Venta ($)</div>
+          <div class="leg"><span class="leg-sq" style="background:var(--amber)"></span>ASP</div>
+        </div>
+        <div class="ch180"><canvas id="c-trend" role="img" aria-label="Tendencia últimas semanas"></canvas></div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--purple)"></span>Visitas vs Compradores únicos</div>
+        <div class="legend">
+          <div class="leg"><span class="leg-sq" style="background:var(--purple)"></span>Visitas</div>
+          <div class="leg"><span class="leg-sq" style="background:var(--green)"></span>Compradores</div>
+        </div>
+        <div class="ch180"><canvas id="c-trafico" role="img" aria-label="Visitas y compradores"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--red)"></span>CVR % vs Reclamos SL</div>
+        <div class="legend">
+          <div class="leg"><span class="leg-sq" style="background:var(--red)"></span>Reclamos</div>
+          <div class="leg"><span class="leg-sq" style="background:var(--green)"></span>CVR %</div>
+        </div>
+        <div class="ch180"><canvas id="c-cvr" role="img" aria-label="CVR y reclamos"></canvas></div>
+      </div>
+    </div>
+    <div class="sec">Señales ejecutivas</div>
+    <div id="wbr-alerts"></div>
+    <div class="sec">Detalle KPIs — últimas 4 semanas</div>
+    <div class="card scroll-x"><table class="tbl" id="wbr-detail-table"></table></div>
+  </div>
+
+  <!-- ════ TAB PLAN ════ -->
+  <div id="tab-plan" class="panel">
+    <div class="kpi-grid" id="plan-kpis"></div>
+    <div class="sec">Alcance mensual vs plan $3,000,000</div>
+    <div class="card" id="plan-bars" style="margin-bottom:13px"></div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--blue)"></span>Progreso trimestral</div>
+        <div id="plan-qtrs"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--green)"></span>Proyección Q2</div>
+        <div class="ch220"><canvas id="c-proyeccion" role="img" aria-label="Proyección Q2"></canvas></div>
+      </div>
+    </div>
+    <div id="plan-alerts"></div>
+  </div>
+
+  <!-- ════ TAB CAT ════ -->
+  <div id="tab-cat" class="panel">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--blue)"></span>TGMV por vertical 2026</div>
+        <div class="ch260"><canvas id="c-cat-venta" role="img" aria-label="Venta por categoría"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--green)"></span>Crecimiento YoY %</div>
+        <div class="ch260"><canvas id="c-cat-yoy" role="img" aria-label="YoY por categoría"></canvas></div>
+      </div>
+    </div>
+    <div class="card scroll-x" style="margin-bottom:13px">
+      <table class="tbl" id="cat-table"></table>
+    </div>
+  </div>
+
+  <!-- ════ TAB ITEMS ════ -->
+  <div id="tab-items" class="panel">
+    <div class="kpi-grid" id="items-kpis"></div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--green)"></span>Top 10 SKUs — venta semana actual</div>
+        <div class="ch300"><canvas id="c-top10" role="img" aria-label="Top 10 SKUs"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Cohetes WoW — mayores crecimientos</div>
+        <div class="ch300"><canvas id="c-rockets" role="img" aria-label="Mayores crecimientos WoW"></canvas></div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--red)"></span>Mayores caídas WoW</div>
+        <div class="ch260"><canvas id="c-caidas" role="img" aria-label="Mayores caídas WoW"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:var(--purple)"></span>Distribución por segmento</div>
+        <div class="ch260"><canvas id="c-dist" role="img" aria-label="Distribución por segmento"></canvas></div>
+        <div class="note" id="dist-note"></div>
+      </div>
+    </div>
+    <div class="sec">Tabla de items</div>
+    <div class="filter-row">
+      <button class="filter-btn active" onclick="filterItems('all',this)">Todos</button>
+      <button class="filter-btn" onclick="filterItems('top',this)">⭐ Top</button>
+      <button class="filter-btn" onclick="filterItems('mid',this)">📊 Intermedios</button>
+      <button class="filter-btn" onclick="filterItems('slow',this)">🐢 Lento</button>
+      <button class="filter-btn" onclick="filterItems('dead',this)">⛔ Sin venta</button>
+      <button class="filter-btn" onclick="filterItems('rocket',this)">🚀 Cohetes</button>
+      <button class="filter-btn" onclick="filterItems('risk',this)">⚠️ Riesgo</button>
+      <input class="search-box" id="item-search" placeholder="Buscar título o MLM..." oninput="renderItemTable()">
+    </div>
+    <div class="card scroll-x">
+      <table class="tbl">
+        <thead><tr>
+          <th>MLM</th><th>Título</th><th>Vertical</th>
+          <th onclick="sortItems('s14',this)">Venta actual ↕</th>
+          <th onclick="sortItems('s13',this)">Venta ant. ↕</th>
+          <th onclick="sortItems('wow_pct',this)">WoW % ↕</th>
+          <th onclick="sortItems('yoy_pct',this)">YoY % ↕</th>
+          <th onclick="sortItems('u14',this)">Uds ↕</th>
+          <th onclick="sortItems('asp14',this)">ASP ↕</th>
+          <th onclick="sortItems('vis14',this)">Visitas ↕</th>
+          <th>Segmento</th>
+          <th>Riesgo</th>
+        </tr></thead>
+        <tbody id="items-tbody"></tbody>
+      </table>
+      <div style="display:flex;align-items:center;margin-top:12px;flex-wrap:wrap;gap:4px;" id="pagination"></div>
+    </div>
+    <div class="sec">Alertas por item</div>
+    <div id="item-alerts"></div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// ══════════════════════════════════════════════════════════
+// CONFIG — IDs del sheet
+// ══════════════════════════════════════════════════════════
+const SHEET_ID = '1dPEiWvl68de-cfGmvmDCvaGk1Lbkj1r5GW8UY0-mUoc';
+const GID_WBR   = '1631508745';
+const GID_CAT   = '959093736';
+const GID_ITEMS = '0';
+const PLAN_MES  = 3000000;
+const PLAN_Q    = 9000000;
+const PLAN_FY   = 30000000;
+
+function csvUrl(gid) {
+  return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}`;
+}
+
+// ══════════════════════════════════════════════════════════
+// CSV PARSER
+// ══════════════════════════════════════════════════════════
+function parseCSV(text) {
+  const lines = text.split('\n');
+  return lines.map(line => {
+    const cols = []; let cur = ''; let inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') { inQ = !inQ; }
+      else if (ch === ',' && !inQ) { cols.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+    cols.push(cur.trim());
+    return cols;
+  });
+}
+
+function toNum(s) {
+  if (!s || s === '' || s === '#DIV/0!' || s === '#REF!' || s === '#N/A') return null;
+  const n = parseFloat(s.replace(/[$,%\s]/g, '').replace(/,/g,''));
+  return isNaN(n) ? null : n;
+}
+
+// ══════════════════════════════════════════════════════════
+// FETCH
+// ══════════════════════════════════════════════════════════
+async function fetchSheet(gid) {
+  const url = csvUrl(gid);
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status} al leer gid=${gid}`);
+  return parseCSV(await resp.text());
+}
+
+// ══════════════════════════════════════════════════════════
+// GLOBAL STATE
+// ══════════════════════════════════════════════════════════
+let STATE = { wbr: null, cat: null, items: [] };
+let CHARTS = {};
+let itemFilter = 'all';
+let itemSort = { col: 's14', dir: -1 };
+let itemPage = 1;
+const PAGE = 20;
+const C = {
+  blue:'#4f9eff', green:'#3ecf8e', amber:'#f5a623',
+  red:'#f06060', purple:'#a78bfa', text2:'#8b90a0',
+  grid:'rgba(255,255,255,0.06)'
+};
+
+// ══════════════════════════════════════════════════════════
+// PARSE WBR
+// ══════════════════════════════════════════════════════════
+function parseWBR(rows) {
+  const out = { sem: null, mes: null, year: null, ytd: {}, weekly: [], kpis4: {} };
+  // row 5 (index 4): año, semana, mes
+  if (rows[4]) { out.year = toNum(rows[4][10]); out.sem = toNum(rows[4][11]); out.mes = toNum(rows[4][12]); }
+
+  // YTD row 4 (index 4 col T-Y) — TGMV, TSI, VIPs, UB, ASP
+  if (rows[4]) {
+    out.ytd.tgmv = toNum(rows[4][19]);
+    out.ytd.tsi  = toNum(rows[4][20]);
+    out.ytd.vips = toNum(rows[4][21]);
+    out.ytd.ub   = toNum(rows[4][22]);
+    out.ytd.asp  = toNum(rows[4][23]);
+  }
+  // YoY row 6 (index 6)
+  if (rows[6]) {
+    out.ytd.yoy_tgmv = rows[6][19];
+    out.ytd.yoy_tsi  = rows[6][20];
+    out.ytd.yoy_ub   = rows[6][22];
+  }
+
+  // KPIs S11-S14 rows 9-23 (index 9..22) col S=18..X=23
+  const kpiMap = { 9:'venta', 10:'vsplan', 11:'uds', 12:'precio', 13:'ub', 14:'visitas', 15:'cvr', 17:'sl' };
+  const colSems = [20, 21, 22, 23]; // S11-S14
+  for (const [ri, key] of Object.entries(kpiMap)) {
+    const row = rows[parseInt(ri)];
+    if (!row) continue;
+    out.kpis4[key] = colSems.map(ci => toNum(row[ci]));
+    out.kpis4[key+'_wow'] = toNum(row[24]); // WoW %
+    out.kpis4[key+'_dif'] = toNum(row[25]); // Dif abs
+  }
+
+  // Weekly rows 29-46 (index 29..45): semana, venta26, plan, venta25
+  for (let i = 29; i <= 46; i++) {
+    const r = rows[i]; if (!r) continue;
+    const sem = toNum(r[3]);
+    const v26 = toNum(r[4]);
+    const plan = toNum(r[5]);
+    const v25  = toNum(r[7]);
+    if (sem === null) continue;
+    out.weekly.push({ sem, v26, plan, v25 });
+  }
+
+  // Monthly rows 10-14 (index 10..13)
+  out.monthly = [];
+  for (let i = 10; i <= 13; i++) {
+    const r = rows[i]; if (!r) continue;
+    const mes = toNum(r[3]);
+    const v26 = toNum(r[4]);
+    const plan_m = toNum(r[5]);
+    const v25 = toNum(r[7]);
+    if (mes === null) continue;
+    out.monthly.push({ mes, v26: v26||0, plan: plan_m||PLAN_MES, v25: v25||0 });
+  }
+
+  // Quarterly rows 85-89 (index 85..89)
+  out.quarterly = [];
+  const qLabels = ['Q1','Q2','Q3','Q4'];
+  for (let i = 0; i < 4; i++) {
+    const r = rows[85 + i]; if (!r) continue;
+    out.quarterly.push({
+      q: qLabels[i],
+      v26: toNum(r[3])||0,
+      plan: toNum(r[4])||PLAN_Q,
+      v25: toNum(r[6])||0
+    });
+  }
+
+  return out;
+}
+
+// ══════════════════════════════════════════════════════════
+// PARSE CAT YTD
+// ══════════════════════════════════════════════════════════
+function parseCAT(rows) {
+  const cats = [];
+  // rows 8-18 (index 8..18): vertical data
+  for (let i = 8; i <= 18; i++) {
+    const r = rows[i]; if (!r || !r[2] || r[2].trim()==='') continue;
+    const vert = r[2].trim();
+    if (!vert || vert.startsWith('#')) continue;
+    cats.push({
+      v: vert,
+      v25: toNum(r[3])||0,
+      v26: toNum(r[4])||0,
+      yoy: toNum(r[6]),
+      uds25: toNum(r[7])||0,
+      uds26: toNum(r[8])||0,
+      asp25: toNum(r[12]),
+      asp26: toNum(r[13]),
+      vis25: toNum(r[16])||0,
+      vis26: toNum(r[17])||0,
+    });
+  }
+  return cats.filter(c => c.v26 > 0 || c.v25 > 0);
+}
+
+// ══════════════════════════════════════════════════════════
+// PARSE ITEMS
+// ══════════════════════════════════════════════════════════
+function parseItems(rows) {
+  const items = [];
+  // header row 7 (index 7), data from row 8 (index 8)
+  for (let i = 8; i < rows.length; i++) {
+    const r = rows[i]; if (!r || !r[0] || r[0].trim()==='') continue;
+    const mlm = r[0].trim();
+    if (!mlm || mlm === 'MLM' || mlm.startsWith('Seller')) continue;
+    const item = {
+      mlm,
+      v: (r[2]||'').trim(),
+      t: (r[3]||'').trim(),
+      s13: toNum(r[5])||0,
+      s14: toNum(r[6])||0,
+      s14_25: toNum(r[7])||0,
+      wow_abs: toNum(r[8]),
+      yoy_abs: toNum(r[9]),
+      wow_pct: toNum(r[10]),
+      yoy_pct: toNum(r[11]),
+      u13: toNum(r[12])||0,
+      u14: toNum(r[13])||0,
+      asp14: toNum(r[17]),
+      vis13: toNum(r[22])||0,
+      vis14: toNum(r[23])||0,
+    };
+    if (item.t) items.push(item);
+  }
+  return items;
+}
+
+// ══════════════════════════════════════════════════════════
+// SEGMENT
+// ══════════════════════════════════════════════════════════
+function segment(item, totalS14) {
+  if (item.s14 === 0 && item.s13 === 0) return 'dead';
+  if (item.s14 === 0 && item.s13 > 0)  return 'risk';
+  const pct = totalS14 > 0 ? item.s14 / totalS14 : 0;
+  if (pct > 0.04) return 'top';
+  if (item.wow_pct !== null && item.wow_pct >= 100) return 'rocket';
+  if (item.s14 < 3000) return 'slow';
+  return 'mid';
+}
+
+function segTag(seg) {
+  const m = { top:'tag-top', mid:'tag-mid', slow:'tag-slow', dead:'tag-dead', rocket:'tag-rocket', risk:'tag-risk' };
+  const l = { top:'⭐ Top', mid:'📊 Intermedio', slow:'🐢 Lento', dead:'⛔ Sin venta', rocket:'🚀 Cohete', risk:'⚠️ Riesgo' };
+  return `<span class="tag ${m[seg]||'tag-mid'}">${l[seg]||seg}</span>`;
+}
+
+function riskScore(item) {
+  let s = 0;
+  if (item.s14 === 0) s += 3;
+  else if (item.wow_pct !== null && item.wow_pct <= -50) s += 2;
+  else if (item.wow_pct !== null && item.wow_pct <= -30) s += 1;
+  if (item.yoy_pct !== null && item.yoy_pct <= -50) s += 1;
+  if (item.vis14 < 15 && item.s14 > 0) s += 1;
+  if (s === 0) return '<span style="color:var(--green);font-size:10px">Bajo</span>';
+  if (s === 1) return '<span style="color:var(--amber);font-size:10px">Medio</span>';
+  return '<span style="color:var(--red);font-size:10px">Alto</span>';
+}
+
+// ══════════════════════════════════════════════════════════
+// FORMAT HELPERS
+// ══════════════════════════════════════════════════════════
+function f$(v, compact=true) {
+  if (v === null || v === undefined) return '—';
+  if (compact) {
+    if (Math.abs(v) >= 1e6) return '$' + (v/1e6).toFixed(2) + 'M';
+    if (Math.abs(v) >= 1e3) return '$' + (v/1e3).toFixed(0) + 'K';
+  }
+  return '$' + Math.round(v).toLocaleString();
+}
+function fp(v, sign=true) {
+  if (v === null || v === undefined) return '<span style="color:var(--text3)">—</span>';
+  const cl = v >= 0 ? 'up' : 'dn';
+  const s  = v >= 0 && sign ? '+' : '';
+  return `<span class="${cl}">${s}${Math.round(v)}%</span>`;
+}
+function fa(v) {
+  if (v === null || v === undefined) return '—';
+  const cl = v >= 0 ? 'up' : 'dn';
+  const s  = v >= 0 ? '+' : '';
+  return `<span class="${cl}">${s}${f$(v)}</span>`;
+}
+
+// ══════════════════════════════════════════════════════════
+// CHART HELPERS
+// ══════════════════════════════════════════════════════════
+function destroyChart(id) {
+  if (CHARTS[id]) { CHARTS[id].destroy(); delete CHARTS[id]; }
+}
+function mkChart(id, config) {
+  destroyChart(id);
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  CHARTS[id] = new Chart(canvas, config);
+}
+
+// ══════════════════════════════════════════════════════════
+// RENDER WBR
+// ══════════════════════════════════════════════════════════
+function renderWBR(w) {
+  const k = w.kpis4;
+  const sem = w.sem;
+  const s14 = k.venta ? k.venta[3] : null;
+  const s13 = k.venta ? k.venta[2] : null;
+  const yoyStr = w.ytd.yoy_tgmv ? w.ytd.yoy_tgmv.replace('#','').trim() : '—';
+
+  // Header meta
+  document.getElementById('hdr-meta').textContent =
+    `Seller ID 691347516 · Semana ${sem||'—'}, ${w.year||2026} · Año en curso`;
+  document.getElementById('yoy-badge').textContent = `YTD +${yoyStr}`;
+
+  // KPI cards
+  const kpiData = [
+    { label: `Venta S${sem}`, val: f$(s14), sub: fa(k.venta_dif) + ' WoW', updown: k.venta_wow > 0 },
+    { label: 'vs Plan', val: k.vsplan && k.vsplan[3] ? Math.round(k.vsplan[3]/k.vsplan[2]*100||0)+'%' : '—', sub: k.vsplan_wow > 0 ? '<span class="up">Sobre meta</span>' : '<span class="dn">Bajo meta</span>', updown: true },
+    { label: 'Unidades', val: k.uds && k.uds[3] ? k.uds[3].toLocaleString() : '—', sub: fp(k.uds_wow) + ' WoW', updown: k.uds_wow > 0 },
+    { label: 'ASP', val: f$(k.precio && k.precio[3]), sub: fp(k.precio_wow) + ' WoW', updown: k.precio_wow > 0 },
+    { label: 'Visitas', val: k.visitas && k.visitas[3] ? (k.visitas[3]/1000).toFixed(1)+'K' : '—', sub: fp(k.visitas_wow) + ' WoW', updown: k.visitas_wow > 0 },
+    { label: 'Compradores', val: k.ub && k.ub[3] ? k.ub[3].toLocaleString() : '—', sub: fp(k.ub_wow) + ' WoW', updown: k.ub_wow > 0 },
+    { label: 'CVR', val: k.cvr && k.cvr[3] ? (k.cvr[3]*100).toFixed(1)+'%' : '—', sub: fp(k.cvr_wow) + ' WoW', updown: k.cvr_wow > 0 },
+    { label: 'Reclamos SL', val: k.sl && k.sl[3] !== null ? k.sl[3] : '—', sub: fp(k.sl_wow) + ' WoW', updown: k.sl_wow < 0 },
+  ];
+  document.getElementById('wbr-kpis').innerHTML = kpiData.map(d => `
+    <div class="kpi">
+      <div class="kpi-label">${d.label}</div>
+      <div class="kpi-val" style="color:${d.updown?'var(--green)':'var(--text)'}">${d.val}</div>
+      <div class="kpi-sub">${d.sub}</div>
+    </div>`).join('');
+
+  // Curva anual
+  const wkly = w.weekly.filter(r => r.v26 !== null && r.v26 > 0);
+  mkChart('c-venta-anual', {
+    type: 'line',
+    data: { labels: wkly.map(r => 'S' + r.sem), datasets: [{
+      data: wkly.map(r => r.v26),
+      borderColor: C.blue, backgroundColor: 'rgba(79,158,255,0.1)',
+      fill: true, tension: .35, pointRadius: wkly.map(r => r.sem === sem ? 5 : 2),
+      pointBackgroundColor: wkly.map(r => r.sem === sem ? C.blue : 'rgba(79,158,255,0.4)'),
+      borderWidth: 2
+    }]},
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins: { legend:{display:false}, tooltip:{callbacks:{label:c=>'$'+(c.raw/1000).toFixed(0)+'K'}} },
+      scales: {
+        x: { grid:{color:C.grid}, ticks:{color:C.text2,font:{size:10},autoSkip:false,maxRotation:45} },
+        y: { grid:{color:C.grid}, ticks:{color:C.text2,font:{size:11},callback:v=>'$'+(v/1000).toFixed(0)+'K'} }
+      }
+    }
+  });
+
+  // Tendencia últimas 4 semanas
+  const last4 = wkly.slice(-4);
+  const sem4labs = last4.map(r => 'S' + r.sem);
+  const venta4 = k.venta ? k.venta : last4.map(r => r.v26);
+  const asp4   = k.precio ? k.precio : [null,null,null,null];
+  mkChart('c-trend', {
+    type: 'line',
+    data: { labels: sem4labs, datasets: [
+      { data: venta4, borderColor:C.blue, backgroundColor:'rgba(79,158,255,0.1)', fill:true, tension:.3, pointRadius:5, borderWidth:2, yAxisID:'y' },
+      { data: asp4, borderColor:C.amber, backgroundColor:'transparent', tension:.3, pointRadius:5, borderWidth:2, borderDash:[4,3], yAxisID:'y2' }
+    ]},
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales: {
+        x: { grid:{color:C.grid}, ticks:{color:C.text2,font:{size:11}} },
+        y: { grid:{color:C.grid}, ticks:{color:C.text2,font:{size:11},callback:v=>'$'+(v/1000).toFixed(0)+'K'}, position:'left' },
+        y2: { ticks:{color:C.amber,font:{size:11},callback:v=>'$'+v}, grid:{display:false}, position:'right' }
+      }
+    }
+  });
+
+  const vis4 = k.visitas ? k.visitas : [null,null,null,null];
+  const ub4  = k.ub ? k.ub : [null,null,null,null];
+  mkChart('c-trafico', {
+    type:'line',
+    data:{ labels:sem4labs, datasets:[
+      {data:vis4,borderColor:C.purple,backgroundColor:'transparent',tension:.3,pointRadius:5,borderWidth:2,yAxisID:'y'},
+      {data:ub4,borderColor:C.green,backgroundColor:'rgba(62,207,142,0.08)',fill:true,tension:.3,pointRadius:5,borderWidth:2,borderDash:[4,3],yAxisID:'y2'}
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:11}}},
+        y:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:11},callback:v=>(v/1000).toFixed(0)+'K'},position:'left'},
+        y2:{ticks:{color:C.green,font:{size:11}},grid:{display:false},position:'right'}
+      }
+    }
+  });
+
+  const cvr4 = k.cvr ? k.cvr.map(v => v ? +(v*100).toFixed(2) : v) : [null,null,null,null];
+  const sl4  = k.sl ? k.sl : [null,null,null,null];
+  mkChart('c-cvr', {
+    type:'bar',
+    data:{ labels:sem4labs, datasets:[
+      {data:sl4,backgroundColor:sl4.map((_,i)=>i===3?C.red+'bb':C.red+'55'),borderRadius:4,yAxisID:'y2',label:'SL'},
+      {data:cvr4,type:'line',borderColor:C.green,backgroundColor:'transparent',tension:.3,pointRadius:5,borderWidth:2,yAxisID:'y',label:'CVR'}
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:11}}},
+        y:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:11},callback:v=>v+'%'},min:0,position:'left'},
+        y2:{ticks:{color:C.red,font:{size:11}},grid:{display:false},position:'right'}
+      }
+    }
+  });
+
+  // Alerts
+  const alerts = [];
+  if (k.venta_wow > 5)  alerts.push({t:'ok', icon:'↑', title:`Venta S${sem} sobre plan`, body:`Creció ${fp(k.venta_wow)} WoW. ASP subiendo — posible mix shift hacia SKUs de mayor precio.`});
+  if (k.visitas_wow < -5) alerts.push({t:'warn', icon:'!', title:'Visitas cayeron WoW — revisar tráfico', body:`Visitas ${fp(k.visitas_wow)} WoW. Si CVR se mantiene, el cuello de botella es adquisición, no conversión.`});
+  if (k.sl_wow < -20) alerts.push({t:'ok', icon:'↓', title:'Reclamos SL bajaron', body:`Reclamos ${fp(k.sl_wow)} WoW. Buena señal operativa.`});
+  if (k.sl_wow > 20)  alerts.push({t:'warn', icon:'!', title:'Reclamos SL subieron', body:`Reclamos ${fp(k.sl_wow)} WoW. Revisar causas: logística, calidad o expectativas del producto.`});
+  document.getElementById('wbr-alerts').innerHTML = alerts.length
+    ? alerts.map(a=>`<div class="alert alert-${a.t}"><span class="alert-icon">${a.icon}</span><div><strong>${a.title}</strong>${a.body}</div></div>`).join('')
+    : '<div class="alert alert-info"><span class="alert-icon">✓</span><div><strong>Sin alertas críticas esta semana</strong></div></div>';
+
+  // Detail table
+  const kpiRows = [
+    {label:'Venta ($)', vals:k.venta, wow:k.venta_wow, dif:k.venta_dif, fmt:f$},
+    {label:'Unidades',  vals:k.uds,   wow:k.uds_wow,   dif:k.uds_dif,  fmt:v=>v?.toLocaleString()},
+    {label:'ASP ($)',   vals:k.precio,wow:k.precio_wow, dif:k.precio_dif,fmt:f$},
+    {label:'Compradores',vals:k.ub,   wow:k.ub_wow,    dif:k.ub_dif,   fmt:v=>v?.toLocaleString()},
+    {label:'Visitas',   vals:k.visitas,wow:k.visitas_wow,dif:k.visitas_dif,fmt:v=>v?(v/1000).toFixed(1)+'K':'—'},
+    {label:'CVR',       vals:k.cvr,   wow:k.cvr_wow,   dif:k.cvr_dif,  fmt:v=>v?(v*100).toFixed(1)+'%':'—'},
+    {label:'Reclamos SL',vals:k.sl,   wow:k.sl_wow,    dif:k.sl_dif,   fmt:v=>v},
+  ];
+  const semLabels = last4.map(r=>'S'+r.sem);
+  const thead = `<thead><tr><th>KPI</th>${semLabels.map(s=>`<th>${s}</th>`).join('')}<th>WoW</th><th>Dif abs</th></tr></thead>`;
+  const tbody2 = kpiRows.map(row => {
+    const cells = (row.vals||[null,null,null,null]).map((v,i)=>{
+      const cls = i===3 ? (v > (row.vals[2]||0) ? 'up bold' : v < (row.vals[2]||0) ? 'dn bold' : 'bold') : '';
+      return `<td class="${cls}">${row.fmt(v)||'—'}</td>`;
+    }).join('');
+    return `<tr><td style="text-align:left;color:var(--text2)">${row.label}</td>${cells}<td>${fp(row.wow)}</td><td>${fa(row.dif)}</td></tr>`;
+  }).join('');
+  document.getElementById('wbr-detail-table').innerHTML = thead + '<tbody>' + tbody2 + '</tbody>';
+}
+
+// ══════════════════════════════════════════════════════════
+// RENDER PLAN
+// ══════════════════════════════════════════════════════════
+function renderPlan(w) {
+  const monthly = w.monthly || [];
+  const quarterly = w.quarterly || [];
+  const ytd = w.ytd || {};
+
+  const fySales = quarterly.reduce((s,q)=>s+q.v26,0);
+  const fyPct = Math.round(fySales/PLAN_FY*100);
+  const ritmoActual = 650000;
+
+  document.getElementById('plan-kpis').innerHTML = [
+    {label:'Plan mensual', val:'$3.0M', sub:'por mes'},
+    {label:'Plan por Q',   val:'$9.0M', sub:'por trimestre'},
+    {label:'YTD Real',     val:f$(fySales), sub:`<span class="up">▲ YoY</span>`},
+    {label:'Alcance FY',   val:fyPct+'%', sub:`<span class="${fyPct<50?'dn':'up'}">${f$(fySales)} / ${f$(PLAN_FY)}</span>`},
+    {label:'Plan FY',      val:'$30.0M', sub:'objetivo anual'},
+    {label:'Ritmo actual', val:'~$650K', sub:'por semana (estimado)'},
+  ].map(d=>`<div class="kpi"><div class="kpi-label">${d.label}</div><div class="kpi-val">${d.val}</div><div class="kpi-sub">${d.sub}</div></div>`).join('');
+
+  // Monthly bars
+  const mesNames = ['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  document.getElementById('plan-bars').innerHTML = monthly.map(m => {
+    const pct = m.plan > 0 ? Math.round(m.v26/m.plan*100) : 0;
+    const color = pct >= 100 ? 'var(--green)' : pct >= 80 ? 'var(--amber)' : 'var(--red)';
+    const fill = Math.min(pct, 100);
+    return `<div class="bar-row">
+      <div class="bar-top"><span class="bar-name">${mesNames[m.mes]||'Mes '+m.mes}</span><span style="color:${color};font-weight:600">${pct}% · ${f$(m.v26)}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${fill}%;background:${color}"></div></div>
+      <div class="bar-sub">Gap: ${f$(m.v26-m.plan)} · Plan: ${f$(m.plan)}</div>
+    </div>`;
+  }).join('') || '<p style="color:var(--text3);font-size:12px">Sin datos mensuales</p>';
+
+  // Quarterly
+  document.getElementById('plan-qtrs').innerHTML = quarterly.map(q => {
+    const pct = q.plan > 0 ? Math.round(q.v26/q.plan*100) : 0;
+    const color = pct >= 100 ? 'var(--green)' : pct >= 70 ? 'var(--amber)' : 'var(--red)';
+    const fill = Math.min(pct, 100);
+    return `<div class="prog-wrap">
+      <div class="prog-label"><span>${q.q}</span><span style="color:${color};font-weight:600">${pct}% · ${f$(q.v26)} / ${f$(q.plan)}</span></div>
+      <div class="prog-track"><div class="prog-fill" style="width:${fill}%;background:${color}"></div></div>
+    </div>`;
+  }).join('');
+
+  // Proyección
+  const q2data = quarterly.find(q=>q.q==='Q2');
+  const q2actual = q2data ? q2data.v26 : 0;
+  const semLabels = ['S14','S15','S16','S17','S18','S19','S20','S21','S22','S23','S24'];
+  const r650 = semLabels.map((_,i) => Math.min(q2actual + 650000*(i+1), PLAN_Q));
+  const r800 = semLabels.map((_,i) => Math.min(q2actual + 800000*(i+1), PLAN_Q));
+  mkChart('c-proyeccion', {
+    type:'line',
+    data:{ labels:semLabels, datasets:[
+      {label:'Real',data:[q2actual,...Array(10).fill(null)],borderColor:C.blue,backgroundColor:'rgba(79,158,255,0.1)',fill:true,tension:.3,pointRadius:4,borderWidth:2,spanGaps:false},
+      {label:'$650K/sem',data:r650,borderColor:C.amber,backgroundColor:'transparent',tension:0,pointRadius:0,borderWidth:2,borderDash:[5,3]},
+      {label:'$800K/sem',data:r800,borderColor:C.green,backgroundColor:'transparent',tension:0,pointRadius:0,borderWidth:2,borderDash:[5,3]},
+      {label:'Meta $9M',data:semLabels.map(()=>PLAN_Q),borderColor:C.red,backgroundColor:'transparent',pointRadius:0,borderWidth:1,borderDash:[2,4]}
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{color:C.text2,font:{size:10},boxWidth:10,padding:10}}},
+      scales:{
+        x:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:10}}},
+        y:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:10},callback:v=>'$'+(v/1e6).toFixed(1)+'M'}}
+      }
+    }
+  });
+
+  const q2pct = Math.round(q2actual/PLAN_Q*100);
+  document.getElementById('plan-alerts').innerHTML = [
+    q2pct < 40 ? `<div class="alert alert-danger"><span class="alert-icon">!</span><div><strong>Q2 en riesgo crítico — ${q2pct}% de alcance</strong>Para cerrar en plan ($9M) se necesitan ~$800K/sem. Sin promos activas, el cierre estimado es ~$7.2M (80%).</div></div>` : '',
+    `<div class="alert alert-info"><span class="alert-icon">→</span><div><strong>Escenario $800K/sem con activación de promos</strong>Con DoD o Flash en Mayo–Junio, posible cerrar Q2 entre $7.5M–$8.5M. Sigue con gap, pero acorta distancia.</div></div>`,
+  ].join('');
+}
+
+// ══════════════════════════════════════════════════════════
+// RENDER CAT
+// ══════════════════════════════════════════════════════════
+function renderCAT(cats) {
+  const sorted = [...cats].sort((a,b) => b.v26 - a.v26);
+
+  mkChart('c-cat-venta', {
+    type:'bar',
+    data:{ labels:sorted.map(c=>c.v.split(' ').slice(0,2).join(' ')),
+      datasets:[{data:sorted.map(c=>c.v26),backgroundColor:sorted.map(c=>c.v26>c.v25?C.green+'88':C.red+'88'),borderRadius:4}]},
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+(c.raw/1000).toFixed(0)+'K'}}},
+      scales:{x:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:10},callback:v=>'$'+(v/1000).toFixed(0)+'K'}},y:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:10}}}}
+    }
+  });
+
+  const withYoy = cats.filter(c=>c.yoy!==null).sort((a,b)=>b.yoy-a.yoy);
+  mkChart('c-cat-yoy', {
+    type:'bar',
+    data:{ labels:withYoy.map(c=>c.v.split(' ').slice(0,2).join(' ')),
+      datasets:[{data:withYoy.map(c=>c.yoy),backgroundColor:withYoy.map(c=>c.yoy>=0?C.green+'88':C.red+'88'),borderRadius:4}]},
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+'%'}}},
+      scales:{x:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:10},callback:v=>v+'%'}},y:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:10}}}}
+    }
+  });
+
+  document.getElementById('cat-table').innerHTML = `
+    <thead><tr><th>Vertical</th><th>Venta 2026</th><th>Venta 2025</th><th>YoY %</th><th>Uds 2026</th><th>ASP</th><th>Visitas</th></tr></thead>
+    <tbody>${sorted.map(c=>`<tr>
+      <td style="text-align:left;font-weight:500;color:var(--text)">${c.v}</td>
+      <td class="${c.v26>=c.v25?'up':'dn'}">${f$(c.v26)}</td>
+      <td style="color:var(--text2)">${f$(c.v25)}</td>
+      <td>${c.yoy===null?'<span class="info">Nuevo</span>':fp(c.yoy)}</td>
+      <td>${(c.uds26||0).toLocaleString()}</td>
+      <td>${c.asp26?'$'+Math.round(c.asp26):'—'}</td>
+      <td>${(c.vis26||0).toLocaleString()}</td>
+    </tr>`).join('')}</tbody>`;
+}
+
+// ══════════════════════════════════════════════════════════
+// RENDER ITEMS
+// ══════════════════════════════════════════════════════════
+let itemSortDir = { s14:-1, s13:1, wow_pct:1, yoy_pct:1, u14:1, asp14:1, vis14:1 };
+
+function renderItemCharts(items) {
+  const totalS14 = items.filter(r=>r.s14>0).reduce((s,r)=>s+r.s14,0);
+  const active = items.filter(r=>r.s14>0);
+  const byS14 = [...active].sort((a,b)=>b.s14-a.s14);
+  const top10 = byS14.slice(0,10);
+
+  mkChart('c-top10',{type:'bar',data:{labels:top10.map(r=>r.t.split(' ').slice(0,4).join(' ')),datasets:[{data:top10.map(r=>r.s14),backgroundColor:top10.map(r=>r.s14/totalS14>0.04?C.green+'bb':C.blue+'88'),borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.raw.toLocaleString()}}},scales:{x:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:10},callback:v=>'$'+(v/1000).toFixed(0)+'K'}},y:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:10}}}}}});
+
+  const rockets = active.filter(r=>r.wow_pct!==null&&r.wow_pct>0).sort((a,b)=>b.wow_pct-a.wow_pct).slice(0,10);
+  mkChart('c-rockets',{type:'bar',data:{labels:rockets.map(r=>r.t.split(' ').slice(0,3).join(' ')),datasets:[{data:rockets.map(r=>r.wow_pct),backgroundColor:rockets.map(r=>r.wow_pct>=100?C.amber+'cc':C.green+'88'),borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'+'+c.raw+'% WoW'}}},scales:{x:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:10},callback:v=>v+'%'}},y:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:10}}}}}});
+
+  const caidas = active.filter(r=>r.wow_pct!==null&&r.wow_pct<0).sort((a,b)=>a.wow_pct-b.wow_pct).slice(0,8);
+  mkChart('c-caidas',{type:'bar',data:{labels:caidas.map(r=>r.t.split(' ').slice(0,3).join(' ')),datasets:[{data:caidas.map(r=>r.wow_pct),backgroundColor:caidas.map(r=>r.wow_pct<=-50?C.red+'cc':C.amber+'88'),borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+'% WoW'}}},scales:{x:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:10},callback:v=>v+'%'}},y:{grid:{color:C.grid},ticks:{color:C.text2,font:{size:10}}}}}});
+
+  const segs=['top','mid','slow','dead','rocket','risk'];
+  const segL=['Top','Intermedio','Lento','Sin venta','Cohete','Riesgo'];
+  const segColors=[C.green,C.blue,C.amber,C.red,C.amber,C.red+'99'];
+  const segCounts=segs.map(s=>items.filter(r=>r.seg===s).length);
+  mkChart('c-dist',{type:'doughnut',data:{labels:segL,datasets:[{data:segCounts,backgroundColor:segColors.map(c=>c+'bb'),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'right',labels:{color:C.text2,font:{size:10},boxWidth:10,padding:8}}}}});
+
+  const top5sum = top10.slice(0,5).reduce((s,r)=>s+r.s14,0);
+  document.getElementById('dist-note').textContent = `${active.length} items activos de ${items.length} totales. Top 5 concentran el ${totalS14>0?Math.round(top5sum/totalS14*100):0}% de la venta.`;
+
+  // KPIs
+  const wentDead = items.filter(r=>r.s14===0&&r.s13>=1000).length;
+  document.getElementById('items-kpis').innerHTML = [
+    {label:'Items activos',  val:active.length, sub:'<span class="up">con venta > $0</span>'},
+    {label:'Sin venta S14',  val:items.filter(r=>r.s14===0).length, sub:'<span class="dn">$0 esta semana</span>'},
+    {label:'Cayeron a $0',   val:wentDead, sub:`<span class="dn">tenían venta ant.</span>`},
+    {label:'Top 5 %',        val:totalS14>0?Math.round(top10.slice(0,5).reduce((s,r)=>s+r.s14,0)/totalS14*100)+'%':'—', sub:'concentración'},
+    {label:'Cohetes WoW',    val:rockets.length, sub:'<span style="color:var(--amber)">≥+100% WoW</span>'},
+    {label:'SKU líder',      val:top10[0]?f$(top10[0].s14):'—', sub:top10[0]?top10[0].t.split(' ').slice(0,3).join(' '):''},
+  ].map(d=>`<div class="kpi"><div class="kpi-label">${d.label}</div><div class="kpi-val">${d.val}</div><div class="kpi-sub">${d.sub}</div></div>`).join('');
+}
+
+function renderItemTable() {
+  const items = STATE.items;
+  const search = (document.getElementById('item-search')||{value:''}).value.toLowerCase();
+  const filtered = items.filter(r => {
+    const matchF = itemFilter === 'all' || r.seg === itemFilter;
+    const matchS = !search || r.t.toLowerCase().includes(search) || r.mlm.includes(search);
+    return matchF && matchS;
+  }).sort((a,b) => {
+    const col = itemSort.col;
+    const av = a[col] ?? -Infinity;
+    const bv = b[col] ?? -Infinity;
+    return itemSort.dir * (bv - av);
+  });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE));
+  itemPage = Math.min(itemPage, totalPages);
+  const page = filtered.slice((itemPage-1)*PAGE, itemPage*PAGE);
+
+  document.getElementById('items-tbody').innerHTML = page.map(r => `<tr>
+    <td>${r.mlm}</td>
+    <td>${r.t}</td>
+    <td>${r.v.split(' ').slice(0,2).join(' ')}</td>
+    <td class="${r.s14>r.s13?'up':r.s14<r.s13?'dn':''}">${f$(r.s14)}</td>
+    <td>${f$(r.s13)}</td>
+    <td>${fp(r.wow_pct)}</td>
+    <td>${fp(r.yoy_pct)}</td>
+    <td>${r.u14||0}</td>
+    <td>${r.asp14?'$'+Math.round(r.asp14):'—'}</td>
+    <td>${(r.vis14||0).toLocaleString()}</td>
+    <td>${segTag(r.seg)}</td>
+    <td>${riskScore(r)}</td>
+  </tr>`).join('');
+
+  // Pagination
+  const pg = document.getElementById('pagination');
+  pg.innerHTML = '';
+  if (totalPages > 1) {
+    for (let i=1; i<=totalPages; i++) {
+      const b = document.createElement('button');
+      b.className = 'page-btn' + (i===itemPage?' active':'');
+      b.textContent = i;
+      b.onclick = (p => () => { itemPage=p; renderItemTable(); })(i);
+      pg.appendChild(b);
+    }
+  }
+  const inf = document.createElement('span');
+  inf.className = 'page-info';
+  inf.textContent = ` ${filtered.length} items · pág ${itemPage}/${totalPages}`;
+  pg.appendChild(inf);
+
+  // Item alerts
+  buildItemAlerts(items);
+}
+
+function buildItemAlerts(items) {
+  let html = '';
+  items.filter(r=>r.s13>=3000&&r.s14<r.s13*0.4&&r.s14>0).slice(0,3).forEach(r=>{
+    html+=`<div class="alert alert-danger"><span class="alert-icon">⚠</span><div><strong>${r.t}</strong>Cayó ${fp(r.wow_pct)} WoW: ${f$(r.s13)} → ${f$(r.s14)}. Revisar precio, stock y Buy Box.</div></div>`;
+  });
+  items.filter(r=>r.s14===0&&r.s13>=2000).slice(0,3).forEach(r=>{
+    html+=`<div class="alert alert-danger"><span class="alert-icon">⛔</span><div><strong>${r.t}</strong>Tenía ${f$(r.s13)} la semana anterior y cerró en $0. Probable OOS o listing inactivo.</div></div>`;
+  });
+  items.filter(r=>r.wow_pct>=100&&r.s14>0).sort((a,b)=>b.wow_pct-a.wow_pct).slice(0,3).forEach(r=>{
+    html+=`<div class="alert alert-ok"><span class="alert-icon">🚀</span><div><strong>${r.t}</strong>Creció ${fp(r.wow_pct)} WoW: ${f$(r.s13)} → ${f$(r.s14)}. Asegurar stock y visibilidad.</div></div>`;
+  });
+  document.getElementById('item-alerts').innerHTML = html || '<div class="alert alert-info"><span class="alert-icon">✓</span><div><strong>Sin alertas críticas esta semana</strong></div></div>';
+}
+
+function filterItems(f, el) {
+  itemFilter = f; itemPage = 1;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  if(el) el.classList.add('active');
+  renderItemTable();
+}
+
+function sortItems(col, th) {
+  itemSort.dir = itemSort.col === col ? -itemSort.dir : -1;
+  itemSort.col = col;
+  document.querySelectorAll('.tbl th').forEach(t=>{ t.textContent=t.textContent.replace(' ▲','').replace(' ▼',''); });
+  th.textContent += itemSort.dir === -1 ? ' ▼' : ' ▲';
+  renderItemTable();
+}
+
+// ══════════════════════════════════════════════════════════
+// LOAD ALL
+// ══════════════════════════════════════════════════════════
+async function reloadAll() {
+  const icon = document.getElementById('sync-icon');
+  icon.classList.add('spinning');
+  document.getElementById('loader-sub').textContent = 'Leyendo sheets...';
+
+  try {
+    document.getElementById('loader-sub').textContent = 'Leyendo Dashboard WBR...';
+    const [wbrRows, catRows, itemRows] = await Promise.all([
+      fetchSheet(GID_WBR),
+      fetchSheet(GID_CAT),
+      fetchSheet(GID_ITEMS),
+    ]);
+
+    document.getElementById('loader-sub').textContent = 'Procesando datos...';
+
+    STATE.wbr   = parseWBR(wbrRows);
+    STATE.cat   = parseCAT(catRows);
+
+    const rawItems = parseItems(itemRows);
+    const totalS14 = rawItems.filter(r=>r.s14>0).reduce((s,r)=>s+r.s14,0);
+    STATE.items = rawItems.map(r=>({...r, seg: segment(r, totalS14)}));
+
+    renderWBR(STATE.wbr);
+    renderPlan(STATE.wbr);
+    renderCAT(STATE.cat);
+    renderItemCharts(STATE.items);
+    renderItemTable();
+
+    const now = new Date();
+    document.getElementById('last-update').textContent =
+      `Actualizado: ${now.toLocaleDateString('es-MX')} ${now.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}`;
+
+    document.getElementById('loader').classList.add('hidden');
+    document.getElementById('app').style.display = 'block';
+
+  } catch(err) {
+    document.getElementById('loader').innerHTML = `
+      <div class="error-box" style="max-width:500px;margin:20px auto">
+        <h3>Error al cargar los datos</h3>
+        <p>No se pudo conectar con Google Sheets. Posibles causas:</p>
+        <p style="margin-top:8px">1. El sheet no está en modo <code>Cualquier persona con el link puede ver</code><br>
+        2. Problema de conexión a internet<br>
+        3. Google está bloqueando el fetch (usa GitHub Pages para evitar esto)</p>
+        <p style="margin-top:12px;color:var(--red);font-size:11px">${err.message}</p>
+        <button onclick="reloadAll()" style="margin-top:12px;padding:8px 16px;border-radius:8px;border:1px solid var(--border2);background:var(--bg2);color:var(--text);cursor:pointer">Reintentar</button>
+      </div>`;
+  } finally {
+    icon.classList.remove('spinning');
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// TAB NAV
+// ══════════════════════════════════════════════════════════
+function showTab(id, el) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+reloadAll();
+</script>
+</body>
+</html>
